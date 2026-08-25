@@ -1958,12 +1958,22 @@ static int nvme_discovery_log(libnvme_ctrl_t ctrl,
 
 	do {
 		size_t entries_size;
+		size_t max_rec;
 
+		max_rec = (SIZE_MAX - sizeof(*log)) / sizeof(*log->entries);
 		numrec = le64_to_cpu(log->numrec);
 		genctr = le64_to_cpu(log->genctr);
 
 		if (numrec == 0)
 			break;
+
+		if (numrec > max_rec) {
+			libnvme_msg(ctx, LIBNVME_LOG_INFO,
+				 "%s: don't trust record count %" PRIu64 "\n",
+				 name, numrec);
+			err = -EINVAL;
+			goto out_free_log;
+		}
 
 		libnvme_free(log);
 		entries_size = sizeof(*log->entries) * numrec;
